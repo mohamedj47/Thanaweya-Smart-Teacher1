@@ -1,0 +1,50 @@
+name: Fix Project Structure & Build
+on:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  fix-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: "18"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Fix Case Sensitivity for SubjectGrid
+        run: |
+          if [ -f "src/components/subjectgrid.tsx" ]; then mv src/components/subjectgrid.tsx src/components/SubjectGrid.tsx; fi
+          if [ -f "src/components/subjectGrid.tsx" ]; then mv src/components/subjectGrid.tsx src/components/SubjectGrid.tsx; fi
+          if [ -f "src/components/Subjectgrid.tsx" ]; then mv src/components/Subjectgrid.tsx src/components/SubjectGrid.tsx; fi
+          if [ -f "src/components/SUBJECTGRID.tsx" ]; then mv src/components/SUBJECTGRID.tsx src/components/SubjectGrid.tsx; fi
+
+      - name: Fix import path in App.tsx
+        run: |
+          sed -i 's/import SubjectGrid/import { SubjectGrid }/g' src/App.tsx
+          sed -i 's/from ".\/components\/subjectgrid"/from ".\/components\/SubjectGrid"/g' src/App.tsx
+          sed -i 's/from ".\/components\/SubjectGrid.tsx"/from ".\/components\/SubjectGrid"/g' src/App.tsx
+
+      - name: Prettier Format
+        run: npx prettier --write .
+
+      - name: Build the project
+        run: npm run build
+
+      - name: Commit auto-fixes
+        run: |
+          git config --global user.name "Auto Fix Bot"
+          git config --global user.email "bot@example.com"
+          git add .
+          git commit -m "Auto-fix import paths, case sensitivity & formatting" || echo "No changes to commit"
+          git push || echo "No push needed"
+
